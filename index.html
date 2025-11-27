@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Labour Market Fact Sheet – Interactive</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <style>
+    :root {
+      --bg: #050816;
+      --bg-soft: #0b1020;
+      --card: #020617;
+      --accent: #8b2a91;
+      --accent-soft: rgba(139, 42, 145, 0.3);
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --border-subtle: #1f2937;
+      --radius-lg: 18px;
+      --radius-sm: 10px;
+      --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    @keyframes bg-shift {
+      0%   { background-position: 0% 0%; }
+      50%  { background-position: 50% 60%; }
+      100% { background-position: 100% 0%; }
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(circle at 10% 0%, #1f1230 0, #020617 55%, #020617 100%);
+      background-size: 220% 220%;
+      animation: bg-shift 55s linear infinite;
+    }
+
+    .page {
+      max-width: 1080px;
+      margin: 24px auto;
+      padding: 22px 22px 26px;
+      background: radial-gradient(circle at top left, #020617 0, #020617 55%, #020617 100%);
+      border-radius: 22px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .page::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(139, 42, 145, 0.18), transparent 60%),
+        radial-gradient(circle at 100% 100%, rgba(56, 189, 248, 0.04), transparent 55%);
+      opacity: 0.35;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      transform: translate3d(-10px, 8px, 0);
+    }
+
+    header {
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-main {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .title-block {
+      min-width: 260px;
+      flex: 1.5;
+    }
+
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-size: 1.2rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      font-size: clamp(1.4rem, 2.1vw, 1.9rem);
+      margin: 0 0 4px;
+      font-weight: 650;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .meta {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: flex-end;
+      font-size: 0.8rem;
+    }
+
+    .meta-row {
+      text-align: right;
+    }
+
+    .meta-label {
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .meta-value {
+      font-size: 0.86rem;
+    }
+
+    .meta-bottom {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .meta-bottom button {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.9);
+      background: #020617;
+      color: var(--text-main);
+      cursor: pointer;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      position: relative;
+      overflow: hidden;
+      transition:
+        border-color 0.25s ease,
+        background 0.25s ease,
+        transform 0.18s ease;
+    }
+
+    .meta-bottom button::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.16), transparent 55%);
+      opacity: 0;
+      transform: translateX(-40%);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+
+    .meta-bottom button:hover {
+      border-color: var(--accent);
+      background: #050919;
+      transform: translateY(-1px);
+    }
+
+    .meta-bottom button:hover::before {
+      opacity: 1;
+      transform: translateX(20%);
+    }
+
+    .meta-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .tag-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.16);
+      animation: pulseDot 2.4s ease-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.35); }
+      70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    .filters-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .filter-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .filter-label {
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .filter-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(8px);
+      transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+    }
+
+    .filter-control:focus-within {
+      border-color: var(--accent);
+      box-shadow:
+        0 0 0 1px rgba(139, 42, 145, 0.7),
+        0 16px 42px rgba(15, 23, 42, 0.9);
+      background: rgba(10, 17, 35, 0.98);
+    }
+
+    select {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.8rem;
+      padding: 2px 0;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      cursor: pointer;
+    }
+
+    select:focus-visible {
+      outline: none;
+    }
+
+    select option {
+      background: #020617;
+      color: var(--text-main);
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      gap: 4px;
+      border-radius: 999px;
+      padding: 3px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      white-space: nowrap;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.7);
+    }
+
+    .view-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: color 0.2s ease, background 0.2s ease, transform 0.16s ease;
+    }
+
+    .view-tab.is-active {
+      background: var(--accent);
+      color: #f9fafb;
+      box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.04);
+      transform: translateY(-1px);
+    }
+
+    .view-tab:not(.is-active):hover {
+      color: #e5e7eb;
+    }
+
+    .view-tab::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg,
+        rgba(255, 255, 255, 0.18),
+        transparent 40%,
+        transparent 60%,
+        rgba(255, 255, 255, 0.16));
+      opacity: 0;
+      transform: translateX(-40%);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+
+    .view-tab.is-active::before {
+      opacity: 0.35;
+      transform: translateX(40%);
+    }
+
+    .section {
+      margin-bottom: 16px;
+    }
+
+    .section-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    /* combined stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      margin-bottom: 10px;
+    }
+
+    @keyframes cardIn {
+      0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+      }
+      60% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.01);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .reveal-up {
+      opacity: 0;
+      animation: cardIn 0.7s cubic-bezier(0.23, 0.88, 0.32, 1.05) forwards;
+    }
+
+    .stat-card {
+      background: radial-gradient(circle at top left, #0b1120 0, #020617 55%);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      position: relative;
+      overflow: hidden;
+      transform-origin: center;
+      transition:
+        transform 0.3s cubic-bezier(0.19, 1, 0.22, 1),
+        box-shadow 0.3s ease,
+        border-color 0.3s ease,
+        background 0.3s ease;
+    }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: radial-gradient(circle at top, var(--accent-soft), transparent 60%);
+      opacity: 0.45;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px) scale(1.01);
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.9);
+      border-color: rgba(248, 250, 252, 0.12);
+      background: radial-gradient(circle at top left, #111827 0, #020617 60%);
+    }
+
+    .stat-card:hover::before {
+      opacity: 0.75;
+      transform: translate3d(-6px, -4px, 0) scale(1.04);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 650;
+      margin-bottom: 3px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat-footnote {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat-card--small .stat-value {
+      font-size: 1.15rem;
+    }
+
+    .comparison-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .comparison-card {
+      background: var(--bg-soft);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px 8px;
+      border: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+      transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+    }
+
+    .comparison-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(139, 42, 145, 0.6);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.9);
+    }
+
+    .comparison-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+
+    .comparison-body {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+    }
+  .iframe-wrapper {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Hard reset: no scaling, no fancy transforms */
+  .dashboard-iframe {
+    display: block;
+    width: 100%;
+    height: 420px;       /* bump to 480–520px if you want more vertical room */
+    border: none;
+    background: #020617;
+    transform: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  /* Do NOT apply hover transforms to the iframe itself anymore */
+  .iframe-wrapper:hover .dashboard-iframe {
+    transform: none;
+    filter: none;
+    opacity: 1;
+  }
+
+    .comparison-value {
+      font-weight: 600;
+      font-size: 0.96rem;
+    }
+
+    .comparison-delta {
+      font-size: 0.8rem;
+      color: #f97316;
+      transition: color 0.2s ease;
+    }
+
+    .comparison-delta.positive {
+      color: #22c55e;
+    }
+
+    .narrative {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.2fr);
+      gap: 18px;
+    }
+
+    .narrative h2 {
+      font-size: 0.88rem;
+      margin: 0 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+    }
+
+    .narrative p {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .narrative ul {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .narrative li + li {
+      margin-top: 4px;
+    }
+
+    .text-fade-in {
+      opacity: 0;
+      transform: translateY(4px);
+      animation: textIn 0.35s ease-out forwards;
+    }
+
+    @keyframes textIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .fact-chip {
+      margin-top: 10px;
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: radial-gradient(circle at 0 0, rgba(139,42,145,0.55), rgba(15,23,42,0.96));
+      box-shadow: 0 16px 34px rgba(15, 23, 42, 0.95);
+      font-size: 0.8rem;
+      opacity: 0;
+      transform: translateY(4px);
+      animation: chipIn 0.5s ease-out 0.15s forwards;
+    }
+
+    @keyframes chipIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .fact-label {
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 0.7rem;
+      color: #e5e7eb;
+      opacity: 0.9;
+      white-space: nowrap;
+    }
+
+    .fact-text {
+      flex: 1;
+      color: #e5e7eb;
+      line-height: 1.4;
+    }
+
+    .dashboard-section {
+      margin-top: 10px;
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: radial-gradient(circle at top left, #0b1120 0, #020617 60%);
+      padding: 10px 10px 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dashboard-section::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 100% 0, rgba(139, 42, 145, 0.25), transparent 60%);
+      opacity: 0.6;
+      mix-blend-mode: soft-light;
+      pointer-events: none;
+    }
+
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 10px;
+      font-size: 0.84rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .dashboard-title {
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .dashboard-link {
+      font-size: 0.8rem;
+      color: var(--accent);
+      text-decoration: none;
+      position: relative;
+    }
+
+    .dashboard-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -2px;
+      width: 0%;
+      height: 1px;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .dashboard-link:hover::after {
+      width: 100%;
+    }
+
+    .iframe-wrapper {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      position: relative;
+      z-index: 1;
+    }
+
+    iframe {
+      border: none;
+      width: 100%;
+      height: 420px;
+      background: #020617;
+      transform-origin: top left;
+      transition: transform 0.6s ease, filter 0.6s ease, opacity 0.6s ease;
+      filter: saturate(1.1);
+    }
+
+    .iframe-wrapper:hover iframe {
+      transform: scale(1.02);
+      filter: saturate(1.25);
+      opacity: 0.98;
+    }
+
+    .source {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    .source span {
+      white-space: nowrap;
+    }
+
+    .footnote {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    /* Sources / methods tab */
+    .sources-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr);
+      gap: 18px;
+      font-size: 0.86rem;
+    }
+
+    .sources-card {
+      background: var(--bg-soft);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      padding: 12px 14px;
+      box-shadow: 0 14px 30px rgba(15,23,42,0.8);
+    }
+
+    .sources-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+    }
+
+    .sources-card p {
+      margin: 0 0 6px;
+      color: var(--text-main);
+      font-size: 0.86rem;
+    }
+
+    .sources-list {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    .sources-list li + li {
+      margin-top: 4px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.35);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        animation: none;
+      }
+      .page {
+        box-shadow: none;
+        border-radius: 0;
+        margin: 0;
+      }
+      iframe {
+        display: none;
+      }
+      .dashboard-link::after {
+        content: " (" attr(href) ")";
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+      .view-toggle,
+      .filters-row,
+      .meta-bottom {
+        display: none;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .page {
+        margin: 12px;
+        padding: 16px 12px 20px;
+      }
+      .header-main {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .meta {
+        align-items: flex-start;
+      }
+      .meta-row {
+        text-align: left;
+      }
+      .filters-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .view-toggle {
+        align-self: flex-start;
+      }
+      .stats-grid,
+      .comparison-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .narrative {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      iframe {
+        height: 360px;
+      }
+      .sources-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="header-main">
+        <div class="title-block">
+          <div class="eyebrow">GLOCAL Foundation of Canada</div>
+          <h1 id="headline-region">Your Region – latest Labour Force Survey month</h1>
+          <div class="subtitle">
+            Selected indicators from Statistics Canada’s Labour Force Survey, for quick
+            briefing and local context.
+          </div>
+        </div>
+
+        <div class="meta">
+          <div class="meta-row">
+            <div class="meta-label">Reference period</div>
+            <div class="meta-value" id="meta-period">[Loading latest month]</div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-label">Geography</div>
+            <div class="meta-value" id="meta-geo">[Region based on selection]</div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-label">Age group</div>
+            <div class="meta-value" id="meta-age">15 years and over (headline)</div>
+          </div>
+          <div class="meta-bottom">
+            <div class="meta-tag">
+              <span class="tag-dot"></span>
+              <span id="tag-label">Using selected region &amp; age group</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="filters-row">
+        <div class="filter-group">
+          <div class="filter-label">Region</div>
+          <div class="filter-control">
+            <select id="region-select"></select>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-label">Age group</div>
+          <div class="filter-control">
+            <select id="age-select"></select>
+          </div>
+        </div>
+
+        <div class="view-toggle">
+          <button class="view-tab is-active" data-view="overview">Overview</button>
+          <!-- <button class="view-tab" data-view="dashboard">Dashboard</button> -->
+          <button class="view-tab" data-view="sources">Sources</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section id="panel-overview">
+      <section class="section">
+        <div class="section-label">Key indicators &amp; levels (headline age group)</div>
+        <div class="stats-grid">
+          <!-- rates row -->
+          <article class="stat-card" data-stat-card>
+            <div class="stat-label">Unemployment rate</div>
+            <div class="stat-value" id="stat-unemp-rate">–</div>
+            <div class="stat-footnote" id="stat-unemp-note">Loading…</div>
+          </article>
+
+          <article class="stat-card" data-stat-card>
+            <div class="stat-label">Employment rate</div>
+            <div class="stat-value" id="stat-emp-rate">–</div>
+            <div class="stat-footnote" id="stat-emp-note">Loading…</div>
+          </article>
+
+          <article class="stat-card" data-stat-card>
+            <div class="stat-label">Participation rate</div>
+            <div class="stat-value" id="stat-part-rate">–</div>
+            <div class="stat-footnote" id="stat-part-note">Loading…</div>
+          </article>
+
+          <!-- levels row -->
+          <article class="stat-card stat-card--small" data-stat-card>
+            <div class="stat-label">Labour force</div>
+            <div class="stat-value" id="stat-lf-level">–</div>
+            <div class="stat-footnote" id="stat-lf-note">
+              Level &amp; change vs 12 months ago.
+            </div>
+          </article>
+
+          <article class="stat-card stat-card--small" data-stat-card>
+            <div class="stat-label">Employment</div>
+            <div class="stat-value" id="stat-emp-level">–</div>
+            <div class="stat-footnote" id="stat-emp-level-note">
+              Employed persons, x 1,000.
+            </div>
+          </article>
+
+          <article class="stat-card stat-card--small" data-stat-card>
+            <div class="stat-label">Unemployment</div>
+            <div class="stat-value" id="stat-unemp-level">–</div>
+            <div class="stat-footnote" id="stat-unemp-level-note">
+              Unemployed persons, x 1,000.
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-label">Comparisons</div>
+        <div class="comparison-strip">
+          <article class="comparison-card">
+            <div class="comparison-header">
+              <span>Unemployment</span>
+              <span>Rate</span>
+            </div>
+            <div class="comparison-body">
+              <span class="comparison-value" id="cmp-unemp-region">Region: –</span>
+              <span class="comparison-delta" id="cmp-unemp-delta">vs CA: –</span>
+            </div>
+          </article>
+
+          <article class="comparison-card">
+            <div class="comparison-header">
+              <span>Employment</span>
+              <span>Rate</span>
+            </div>
+            <div class="comparison-body">
+              <span class="comparison-value" id="cmp-emp-region">Region: –</span>
+              <span class="comparison-delta" id="cmp-emp-delta">vs CA: –</span>
+            </div>
+          </article>
+
+          <article class="comparison-card">
+            <div class="comparison-header">
+              <span>Labour force</span>
+              <span>Level</span>
+            </div>
+            <div class="comparison-body">
+              <span class="comparison-value" id="cmp-lf-region">–</span>
+              <span class="comparison-delta positive" id="cmp-lf-delta">–</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section narrative">
+        <div>
+          <h2>Snapshot</h2>
+          <p id="narrative-main">
+            The local labour market remains tight but uneven. Unemployment is
+            higher than the national average, yet participation has largely
+            recovered to pre-pandemic levels, suggesting that residents are still
+            actively looking for work.
+          </p>
+          <p id="narrative-secondary">
+            Employment growth over the past year has been concentrated in
+            full-time positions, while part-time work has levelled off. This
+            indicates some improvement in job quality, even as headline rates
+            remain elevated.
+          </p>
+        </div>
+        <div>
+          <h2>At a glance</h2>
+          <ul id="narrative-bullets">
+            <li><strong>Youth (15–24)</strong> unemployment typically remains above the overall rate.</li>
+            <li><strong>Service sectors</strong> account for most of the recent gains in employment.</li>
+            <li><strong>Long-term unemployment</strong> is stable but still above its 2019 level.</li>
+          </ul>
+        </div>
+      </section>
+      <div class="fact-chip" id="fact-chip">
+        <span class="fact-label">Did you know?</span>
+        <span class="fact-text" id="fact-text">
+          Labour Force Survey results are usually released within about two weeks
+          of the reference week, making them one of Canada’s timeliest economic indicators.
+        </span>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="panel-dashboard" class="hidden">
+      <section class="section dashboard-section">
+        <div class="dashboard-header">
+          <div class="dashboard-title">Interactive dashboard</div>
+          <a
+            class="dashboard-link"
+            href="https://dv-vd.cloud.statcan.ca/142000012018001_en"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open full dashboard in a new tab
+          </a>
+        </div>
+
+        <div class="iframe-wrapper">
+          <iframe
+            class="dashboard-iframe"
+            src="https://dv-vd.cloud.statcan.ca/142000012018001_en"
+            title="Statistics Canada – Labour Force Dashboard"
+          ></iframe>
+        </div>
+
+        <div class="source">
+          <div>
+            Source: Statistics Canada, Labour Force Survey. Estimates from
+            <span>Table 14-10-0287-01 and associated dashboard.</span>
+          </div>
+          <div>Prepared by: Statistics Canada, <span id="prepared-date">[Date generated]</span></div>
+        </div>
+        <div class="footnote">
+          Notes: Regional values are based on province-wide estimates and used as the
+          best available proxy for conditions in the federal riding.
+        </div>
+      </section>
+    </section>
+
+    <!-- SOURCES -->
+    <section id="panel-sources" class="hidden">
+      <section class="section">
+        <div class="section-label">Sources &amp; methods</div>
+        <div class="sources-grid">
+          <div class="sources-card">
+            <h3>Data sources</h3>
+            <p>
+              All chart values and indicators come from Statistics Canada’s
+              Labour Force Survey (LFS), seasonally adjusted monthly series.
+            </p>
+            <ul class="sources-list">
+              <li>
+                <strong>Table 14-10-0287-01 – Labour force characteristics, monthly, seasonally adjusted and trend-cycle.</strong>
+                Downloaded as CSV, filtered by geography, age group, data type and labour force characteristic.
+              </li>
+              <li>
+                <strong>Labour Force Survey (LFS) program description.</strong>
+                Official survey documentation on concepts, questionnaire and methodology.
+              </li>
+              <li>
+                <strong>Guide to the Labour Force Survey.</strong>
+                Detailed technical reference on sampling, weighting and data quality.
+              </li>
+              <li>
+                <strong>The Daily – Labour Force Survey releases.</strong>
+                Monthly analytical highlights and context for recent movements.
+              </li>
+            </ul>
+            <div class="pill-row">
+              <span class="pill">Statistics Canada</span>
+              <span class="pill">Table 14-10-0287-01</span>
+              <span class="pill">LFS</span>
+            </div>
+          </div>
+          <div class="sources-card">
+            <h3>Fun fact references</h3>
+            <p>
+              The “Did you know?” facts are based on LFS documentation and
+              recent releases:
+            </p>
+            <ul class="sources-list">
+              <li>
+                The LFS currently surveys roughly 65,000 households each month, covering over 100,000 people.
+              </li>
+              <li>
+                The target population is the working-age population 15+ living in private households.
+              </li>
+              <li>
+                Results are typically released within about two weeks of the reference week, making the LFS one of Canada’s timeliest economic indicators.
+              </li>
+            </ul>
+            <p style="margin-top:6px;">
+              For more details, see Statistics Canada’s LFS survey page,
+              the <em>Guide to the Labour Force Survey</em>, and recent Labour
+              Force Survey issues of <em>The Daily</em>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+<script>
+  const REGIONS = [
+    { id: "province_bc", label: "British Columbia (province-wide)", headline: "British Columbia – latest Labour Force Survey month", geoLabel: "Province of British Columbia", geoName: "British Columbia" },
+    { id: "province_ab", label: "Alberta (province-wide)", headline: "Alberta – latest Labour Force Survey month", geoLabel: "Province of Alberta", geoName: "Alberta" },
+    { id: "province_sk", label: "Saskatchewan (province-wide)", headline: "Saskatchewan – latest Labour Force Survey month", geoLabel: "Province of Saskatchewan", geoName: "Saskatchewan" },
+    { id: "province_mb", label: "Manitoba (province-wide)", headline: "Manitoba – latest Labour Force Survey month", geoLabel: "Province of Manitoba", geoName: "Manitoba" },
+    { id: "province_on", label: "Ontario (province-wide)", headline: "Ontario – latest Labour Force Survey month", geoLabel: "Province of Ontario", geoName: "Ontario" },
+    { id: "province_qc", label: "Quebec (province-wide)", headline: "Quebec – latest Labour Force Survey month", geoLabel: "Province of Quebec", geoName: "Quebec" },
+    { id: "province_nb", label: "New Brunswick (province-wide)", headline: "New Brunswick – latest Labour Force Survey month", geoLabel: "Province of New Brunswick", geoName: "New Brunswick" },
+    { id: "province_ns", label: "Nova Scotia (province-wide)", headline: "Nova Scotia – latest Labour Force Survey month", geoLabel: "Province of Nova Scotia", geoName: "Nova Scotia" },
+    { id: "province_pe", label: "Prince Edward Island (province-wide)", headline: "Prince Edward Island – latest Labour Force Survey month", geoLabel: "Province of Prince Edward Island", geoName: "Prince Edward Island" },
+    { id: "province_nl", label: "Newfoundland and Labrador (province-wide)", headline: "Newfoundland and Labrador – latest Labour Force Survey month", geoLabel: "Province of Newfoundland and Labrador", geoName: "Newfoundland and Labrador" },
+    { id: "territory_yt", label: "Yukon", headline: "Yukon – latest Labour Force Survey month", geoLabel: "Yukon", geoName: "Yukon" },
+    { id: "territory_nt", label: "Northwest Territories", headline: "Northwest Territories – latest Labour Force Survey month", geoLabel: "Northwest Territories", geoName: "Northwest Territories" },
+    { id: "territory_nu", label: "Nunavut", headline: "Nunavut – latest Labour Force Survey month", geoLabel: "Nunavut", geoName: "Nunavut" },
+    { id: "canada", label: "Canada (national)", headline: "Canada – latest Labour Force Survey month", geoLabel: "Canada, national", geoName: "Canada" }
+  ];
+
+  const AGE_GROUPS = [
+    { id: "15plus", label: "15 years and over (headline)", value: "15 years and over" },
+    { id: "15to24", label: "Youth (15 to 24 years)", value: "15 to 24 years" },
+    { id: "25to54", label: "Core age (25 to 54 years)", value: "25 to 54 years" },
+    { id: "55plus", label: "55 years and over", value: "55 years and over" }
+  ];
+
+  const FUN_FACTS = [
+    {
+      id: "sample-size",
+      text: "Every month, the Labour Force Survey interviews about 65,000 households across Canada, representing over 100,000 people."
+    },
+    {
+      id: "coverage",
+      text: "The Labour Force Survey covers everyone aged 15 and older in selected households, whether they’re working, unemployed, or not in the labour force."
+    },
+    {
+      id: "timeliness",
+      text: "Labour Force Survey results are usually released within about two weeks of the reference week, making them one of Canada’s timeliest economic indicators."
+    }
+  ];
+
+  let lfsRows = null;
+  let currentRegionId = REGIONS[0].id;
+  let currentAgeGroup = AGE_GROUPS[0];
+
+  const $ = (id) => document.getElementById(id);
+
+  function formatPct(value, decimals = 1) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "–";
+    return value.toFixed(decimals) + "%";
+  }
+
+  function formatDeltaPp(value) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "–";
+    const sign = value > 0 ? "+" : "";
+    return sign + value.toFixed(1) + " p.p.";
+  }
+
+  function formatAbsPp(value) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "–";
+    return Math.abs(value).toFixed(1) + " p.p.";
+  }
+
+  function formatLevel(value) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "–";
+    return value.toLocaleString("en-CA", { maximumFractionDigits: 0 });
+  }
+
+  function formatDeltaK(value) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "–";
+    const sign = value > 0 ? "+" : "";
+    return sign + value.toFixed(1) + " (x 1,000)";
+  }
+
+  function applyDeltaClass(el, value) {
+    el.classList.remove("positive");
+    if (value > 0) {
+      el.classList.add("positive");
+    }
+  }
+
+  function flashStatCards() {
+    document.querySelectorAll("[data-stat-card]").forEach((card) => {
+      card.classList.remove("stat-card--flash");
+      void card.offsetWidth;
+      card.classList.add("stat-card--flash");
+    });
+  }
+
+  function animateNumber(el, newValue, formatter) {
+    if (!el) return;
+    if (newValue === null || newValue === undefined || Number.isNaN(newValue)) {
+      el.textContent = "–";
+      return;
+    }
+
+    const duration = 750;
+    const startTime = performance.now();
+    const currentText = el.textContent || "";
+    const numericMatch = currentText.replace(/[^0-9.\-]/g, "");
+    const startValue = numericMatch ? parseFloat(numericMatch) : newValue;
+
+    const animate = (now) => {
+      const t = Math.min((now - startTime) / duration, 1);
+      const eased = t * (2 - t);
+      const val = startValue + (newValue - startValue) * eased;
+      el.textContent = formatter(val);
+
+      if (t < 1) requestAnimationFrame(animate);
+    };
+
+    requestAnimationFrame(animate);
+  }
+
+  async function loadLfsTable() {
+    if (lfsRows) return lfsRows;
+    const csvPath = "./14100287_trimmed.csv";
+    const resp = await fetch(csvPath);
+    if (!resp.ok) {
+      throw new Error("Failed to fetch local CSV: " + resp.status);
+    }
+    const csvText = await resp.text();
+    const parsed = Papa.parse(csvText, {
+      header: true,
+      skipEmptyLines: true,
+    });
+
+    lfsRows = parsed.data;
+    return lfsRows;
+  }
+
+  function filterSeries(rows, geoName, characteristicName, ageGroupValue) {
+    return rows
+      .filter(
+        (r) =>
+          r["GEO"] === geoName &&
+          r["Labour force characteristics"] === characteristicName &&
+          r["Gender"] === "Total - Gender" &&
+          r["Age group"] === ageGroupValue &&
+          r["Statistics"] === "Estimate" &&
+          r["Data type"] === "Seasonally adjusted" &&
+          r["VALUE"] !== null &&
+          r["VALUE"] !== ""
+      )
+      .sort(
+        (a, b) =>
+          new Date(a["REF_DATE"] + "-01") - new Date(b["REF_DATE"] + "-01")
+      );
+  }
+
+
+
+  function latestAndYoY(series) {
+    if (!series.length) {
+      return { latest: null, latestDate: null, yoyChange: null };
+    }
+
+    const latest = series[series.length - 1];
+    const latestVal = parseFloat(latest["VALUE"]);
+    const latestDate = latest["REF_DATE"];
+
+    let yoyChange = null;
+    if (series.length > 12) {
+      const prev = series[series.length - 13];
+      yoyChange = latestVal - parseFloat(prev["VALUE"]);
+    }
+
+    return { latest: latestVal, latestDate, yoyChange };
+  }
+
+  async function fetchStatsForRegion(regionId, ageGroupValue) {
+    const region = REGIONS.find((r) => r.id === regionId);
+    if (!region) throw new Error("Unknown region: " + regionId);
+
+    const rows = await loadLfsTable();
+    const geo = region.geoName;
+
+    const unempSeries = filterSeries(rows, geo, "Unemployment rate", ageGroupValue);
+    const empRateSeries = filterSeries(rows, geo, "Employment rate", ageGroupValue);
+    const partRateSeries = filterSeries(rows, geo, "Participation rate", ageGroupValue);
+
+    const unemp = latestAndYoY(unempSeries);
+    const empRate = latestAndYoY(empRateSeries);
+    const partRate = latestAndYoY(partRateSeries);
+
+    const lfSeries = filterSeries(rows, geo, "Labour force", ageGroupValue);
+    const empLevelSeries = filterSeries(rows, geo, "Employment", ageGroupValue);
+    const unempLevelSeries = filterSeries(rows, geo, "Unemployment", ageGroupValue);
+
+    const labourForce = latestAndYoY(lfSeries);
+    const empLevel = latestAndYoY(empLevelSeries);
+    const unempLevel = latestAndYoY(unempLevelSeries);
+
+    const caUnemp = latestAndYoY(
+      filterSeries(rows, "Canada", "Unemployment rate", ageGroupValue)
+    );
+    const caEmp = latestAndYoY(
+      filterSeries(rows, "Canada", "Employment rate", ageGroupValue)
+    );
+
+    let periodLabel =
+      unemp.latestDate || empRate.latestDate || partRate.latestDate;
+    if (periodLabel) {
+      const d = new Date(periodLabel + "-01");
+      const fmt = new Intl.DateTimeFormat("en-CA", {
+        year: "numeric",
+        month: "long",
+      });
+      periodLabel = fmt.format(d);
+    } else {
+      periodLabel = "[Latest period]";
+    }
+
+    return {
+      period: periodLabel + " (seasonally adjusted)",
+      unempRate: unemp.latest,
+      empRate: empRate.latest,
+      partRate: partRate.latest,
+      unempChangeYoY: unemp.yoyChange,
+      empDeltaCA:
+        region.geoName === "Canada" || caEmp.latest === null
+          ? null
+          : empRate.latest - caEmp.latest,
+      vsCaUnemp:
+        region.geoName === "Canada" || caUnemp.latest === null
+          ? 0
+          : unemp.latest - caUnemp.latest,
+      lfLevel: labourForce.latest,
+      lfGrowth: labourForce.yoyChange,
+      empLevel: empLevel.latest,
+      empLevelChange: empLevel.yoyChange,
+      unempLevel: unempLevel.latest,
+      unempLevelChange: unempLevel.yoyChange,
+    };
+  }
+
+  function populateRegionSelect() {
+    const select = $("region-select");
+    if (!select) return;
+
+    select.innerHTML = "";
+    REGIONS.forEach((r) => {
+      const opt = document.createElement("option");
+      opt.value = r.id;
+      opt.textContent = r.label;
+      if (r.id === currentRegionId) opt.selected = true;
+      select.appendChild(opt);
+    });
+
+    select.addEventListener("change", () => {
+      currentRegionId = select.value;
+      updateRegion(currentRegionId, currentAgeGroup, "manual selection");
+    });
+  }
+
+  function populateAgeSelect() {
+    const select = $("age-select");
+    if (!select) return;
+
+    select.innerHTML = "";
+    AGE_GROUPS.forEach((ag) => {
+      const opt = document.createElement("option");
+      opt.value = ag.id;
+      opt.textContent = ag.label;
+      if (ag.id === currentAgeGroup.id) opt.selected = true;
+      select.appendChild(opt);
+    });
+
+    select.addEventListener("change", () => {
+      const ag = AGE_GROUPS.find((a) => a.id === select.value) || AGE_GROUPS[0];
+      currentAgeGroup = ag;
+      $("meta-age").textContent = ag.label;
+      updateRegion(currentRegionId, currentAgeGroup, "age group filter");
+    });
+  }
+
+  function pickFunFact() {
+    const factEl = $("fact-text");
+    if (!factEl) return;
+    const fact = FUN_FACTS[Math.floor(Math.random() * FUN_FACTS.length)];
+    factEl.textContent = fact.text;
+  }
+
+  function updateNarrativeCopy(region, ageGroup, stats) {
+    const mainEl = $("narrative-main");
+    const secondaryEl = $("narrative-secondary");
+    const bulletsEl = $("narrative-bullets");
+    if (!mainEl || !secondaryEl || !bulletsEl) return;
+
+    const regName = region.geoName;
+    const ageLabel = ageGroup.label;
+
+    const u = stats.unempRate;
+    const vsCA = stats.vsCaUnemp;
+    const uYoY = stats.unempChangeYoY;
+    const p = stats.partRate;
+    const lfGrowth = stats.lfGrowth;
+    const empChange = stats.empLevelChange;
+    const unempChange = stats.unempLevelChange;
+
+    let tightness;
+    if (u === null || Number.isNaN(u)) {
+      tightness = "mixed";
+    } else if (u < 5) {
+      tightness = "very tight";
+    } else if (u < 7) {
+      tightness = "relatively tight";
+    } else if (u < 9) {
+      tightness = "softening";
+    } else {
+      tightness = "elevated";
+    }
+
+    let vsNatText;
+    if (vsCA === null || Math.abs(vsCA) < 0.3) {
+      vsNatText = "close to the national average";
+    } else if (vsCA > 0) {
+      vsNatText = formatAbsPp(vsCA) + " above the national rate";
+    } else {
+      vsNatText = formatAbsPp(vsCA) + " below the national rate";
+    }
+
+    let yoyText;
+    if (uYoY === null || Number.isNaN(uYoY) || Math.abs(uYoY) < 0.2) {
+      yoyText = "little changed compared with a year ago";
+    } else if (uYoY > 0) {
+      yoyText = "up about " + formatAbsPp(uYoY) + " from a year ago";
+    } else {
+      yoyText = "down about " + formatAbsPp(uYoY) + " compared with last year";
+    }
+
+    let partText = "";
+    if (!Number.isNaN(p) && p !== null) {
+      if (p >= 67) {
+        partText = "Participation is high, with many people either working or actively looking for work.";
+      } else if (p >= 63) {
+        partText = "Participation is broadly in line with recent norms.";
+      } else {
+        partText = "Participation is relatively low, suggesting more people are on the sidelines of the labour market.";
+      }
+    }
+
+    const mainText =
+      regName +
+      "’s labour market currently looks " +
+      tightness +
+      ". The unemployment rate for " +
+      ageLabel.toLowerCase() +
+      " sits at " +
+      formatPct(u) +
+      ", " +
+      vsNatText +
+      " and " +
+      yoyText +
+      ". " +
+      partText;
+
+    let levelPhrase = "";
+    if (lfGrowth !== null && !Number.isNaN(lfGrowth) && Math.abs(lfGrowth) >= 0.5) {
+      levelPhrase =
+        "The labour force is about " +
+        formatDeltaK(lfGrowth).replace(" (x 1,000)", " thousand") +
+        " compared with a year earlier, signalling a " +
+        (lfGrowth > 0 ? "larger pool of people attached to the job market." : "smaller group of people in or looking for work.");
+    }
+
+    let balancePhrase = "";
+    if (
+      empChange !== null &&
+      !Number.isNaN(empChange) &&
+      unempChange !== null &&
+      !Number.isNaN(unempChange)
+    ) {
+      if (empChange > 0 && unempChange <= 0) {
+        balancePhrase =
+          "Employment has grown while unemployment has edged down or held steady, a pattern consistent with gradually improving conditions.";
+      } else if (empChange > 0 && unempChange > 0) {
+        balancePhrase =
+          "Both employment and unemployment are higher than a year ago, suggesting strong population growth or more people entering the labour market.";
+      } else if (empChange <= 0 && unempChange > 0) {
+        balancePhrase =
+          "Employment has softened while unemployment has risen, pointing to a more challenging backdrop for job seekers.";
+      } else {
+        balancePhrase =
+          "Both employment and unemployment are lower than a year ago, which can reflect quieter hiring and fewer people searching.";
+      }
+    }
+
+    const secondaryText = (levelPhrase + " " + balancePhrase).trim();
+
+    mainEl.textContent = mainText;
+    secondaryEl.textContent = secondaryText;
+
+    bulletsEl.innerHTML = "";
+
+    const li1 = document.createElement("li");
+    li1.innerHTML =
+      "<strong>Unemployment vs Canada:</strong> " +
+      formatPct(u) +
+      " for " +
+      ageLabel.toLowerCase() +
+      ", " +
+      vsNatText +
+      ".";
+    bulletsEl.appendChild(li1);
+
+    if (lfGrowth !== null && !Number.isNaN(lfGrowth)) {
+      const li2 = document.createElement("li");
+      li2.innerHTML =
+        "<strong>Labour force momentum:</strong> about " +
+        formatDeltaK(lfGrowth).replace(" (x 1,000)", " thousand") +
+        " compared with a year earlier.";
+      bulletsEl.appendChild(li2);
+    }
+
+    if (empChange !== null && !Number.isNaN(empChange)) {
+      const li3 = document.createElement("li");
+      const direction = empChange > 0 ? "more" : "fewer";
+      li3.innerHTML =
+        "<strong>Employment levels:</strong> " +
+        direction +
+        " people employed than a year ago (" +
+        formatDeltaK(empChange) +
+        ").";
+      bulletsEl.appendChild(li3);
+    }
+
+    mainEl.classList.remove("text-fade-in");
+    secondaryEl.classList.remove("text-fade-in");
+    void mainEl.offsetWidth;
+    mainEl.classList.add("text-fade-in");
+    secondaryEl.classList.add("text-fade-in");
+  }
+
+  async function updateRegion(regionId, ageGroup, sourceLabel) {
+    const region = REGIONS.find((r) => r.id === regionId);
+    if (!region) return;
+
+    $("headline-region").textContent = region.headline;
+    $("meta-geo").textContent = region.geoLabel;
+    $("tag-label").textContent = sourceLabel
+      ? `Using selected region & age (${sourceLabel}).`
+      : "Using selected region & age group.";
+    $("meta-age").textContent = ageGroup.label;
+
+    pickFunFact();
+
+    try {
+      const stats = await fetchStatsForRegion(regionId, ageGroup.value);
+
+      $("meta-period").textContent = stats.period;
+
+      animateNumber($("stat-unemp-rate"), stats.unempRate, (v) => formatPct(v));
+      animateNumber($("stat-emp-rate"), stats.empRate, (v) => formatPct(v));
+      animateNumber($("stat-part-rate"), stats.partRate, (v) => formatPct(v));
+
+      $("stat-unemp-note").textContent =
+        "Change vs 12 months ago: " + formatDeltaPp(stats.unempChangeYoY);
+      $("stat-emp-note").textContent =
+        stats.empDeltaCA === null
+          ? "National benchmark."
+          : "Gap vs Canada: " + formatDeltaPp(stats.empDeltaCA);
+      $("stat-part-note").textContent =
+        "Headline participation rate for this age group.";
+
+      animateNumber(
+        $("stat-lf-level"),
+        stats.lfLevel,
+        (v) => formatLevel(v) + " (x 1,000)"
+      );
+      $("stat-lf-note").textContent =
+        "Change vs 12 months ago: " + formatDeltaK(stats.lfGrowth);
+
+      animateNumber(
+        $("stat-emp-level"),
+        stats.empLevel,
+        (v) => formatLevel(v) + " (x 1,000)"
+      );
+      $("stat-emp-level-note").textContent =
+        "Change vs 12 months ago: " + formatDeltaK(stats.empLevelChange);
+
+      animateNumber(
+        $("stat-unemp-level"),
+        stats.unempLevel,
+        (v) => formatLevel(v) + " (x 1,000)"
+      );
+      $("stat-unemp-level-note").textContent =
+        "Change vs 12 months ago: " + formatDeltaK(stats.unempLevelChange);
+
+      $("cmp-unemp-region").textContent =
+        "Region: " + formatPct(stats.unempRate);
+      $("cmp-unemp-delta").textContent =
+        "vs CA: " + formatDeltaPp(stats.vsCaUnemp);
+      applyDeltaClass($("cmp-unemp-delta"), -stats.vsCaUnemp);
+
+      $("cmp-emp-region").textContent = "Region: " + formatPct(stats.empRate);
+      $("cmp-emp-delta").textContent =
+        stats.empDeltaCA === null
+          ? "vs CA: –"
+          : "vs CA: " + formatDeltaPp(stats.empDeltaCA);
+      applyDeltaClass($("cmp-emp-delta"), stats.empDeltaCA ?? 0);
+
+      $("cmp-lf-region").textContent =
+        stats.lfLevel === null ? "–" : formatLevel(stats.lfLevel) + " (x 1,000)";
+      $("cmp-lf-delta").textContent =
+        "Change vs 12 months ago: " + formatDeltaK(stats.lfGrowth);
+      applyDeltaClass($("cmp-lf-delta"), stats.lfGrowth ?? 0);
+
+      updateNarrativeCopy(region, ageGroup, stats);
+      flashStatCards();
+    } catch (err) {
+      console.error(err);
+      $("stat-unemp-note").textContent = "Could not load data.";
+      $("stat-emp-note").textContent = "";
+      $("stat-part-note").textContent = "";
+    }
+  }
+
+  function tryUseLocation() {
+    if (!navigator.geolocation) {
+      $("tag-label").textContent =
+        "Geolocation not available. Using selected region.";
+      return;
+    }
+
+    $("tag-label").textContent = "Detecting your location…";
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+
+        let regionId = "province_bc";
+        if (latitude > 48 && latitude < 61 && longitude > -142 && longitude < -113) {
+          regionId = "province_bc";
+        } else if (latitude > 49 && latitude < 60 && longitude > -121 && longitude < -109) {
+          regionId = "province_ab";
+        } else if (latitude > 41 && latitude < 57 && longitude > -96 && longitude < -74) {
+          regionId = "province_on";
+        } else if (latitude > 45 && latitude < 63 && longitude > -80 && longitude < -57) {
+          regionId = "province_qc";
+        } else if (latitude > 41 && latitude < 84 && longitude > -141 && longitude < -52) {
+          regionId = "canada";
+        }
+
+        currentRegionId = regionId;
+        $("region-select").value = regionId;
+        updateRegion(regionId, currentAgeGroup, "browser location");
+      },
+      () => {
+        $("tag-label").textContent =
+          "Could not use your location. Using selected region.";
+      },
+      { enableHighAccuracy: false, timeout: 7000, maximumAge: 600000 }
+    );
+  }
+
+  function setPreparedDate() {
+    const now = new Date();
+    const formatter = new Intl.DateTimeFormat("en-CA", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+    $("prepared-date").textContent = formatter.format(now);
+  }
+
+  function initViewToggle() {
+    const tabs = document.querySelectorAll(".view-tab");
+    const panels = {
+      overview: $("panel-overview"),
+      // dashboard: $("panel-dashboard"),
+      sources: $("panel-sources"),
+    };
+
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabs.forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+
+        const view = btn.dataset.view;
+        Object.entries(panels).forEach(([key, el]) => {
+          if (!el) return;
+          if (key === view) {
+            el.classList.remove("hidden");
+          } else {
+            el.classList.add("hidden");
+          }
+        });
+      });
+    });
+  }
+
+  function initRevealAnimations() {
+    const elements = document.querySelectorAll(
+      ".stat-card, .comparison-card, .narrative > div"
+    );
+    elements.forEach((el, idx) => {
+      el.style.animationDelay = `${0.05 * idx}s`;
+      el.classList.add("reveal-up");
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    populateRegionSelect();
+    populateAgeSelect();
+    setPreparedDate();
+    initViewToggle();
+    initRevealAnimations();
+    pickFunFact();
+
+    updateRegion(currentRegionId, currentAgeGroup, "default selection");
+
+    const btn = $("btn-use-location");
+    if (btn) {
+      btn.addEventListener("click", () => {
+        tryUseLocation();
+      });
+    }
+  });
+</script>
+
+</body>
+</html>
